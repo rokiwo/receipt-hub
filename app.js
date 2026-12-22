@@ -734,10 +734,14 @@
 
   // --- 設定モーダル ---
   function openSettingsModal() {
-    document.getElementById('ownerSelect').value = state.config.owner || '';
-    document.getElementById('apiUrlInput').value = state.config.apiUrl || DEFAULT_API_URL;
-    document.getElementById('passcodeInput').value = state.config.passcode || '';
-    document.getElementById('settingsModal').hidden = false;
+    const ownerEl = document.getElementById('ownerSelect');
+    if (ownerEl) ownerEl.value = state.config.owner || '';
+    const urlEl = document.getElementById('apiUrlInput');
+    if (urlEl) urlEl.value = state.config.apiUrl || DEFAULT_API_URL;
+    const passEl = document.getElementById('passcodeInput');
+    if (passEl) passEl.value = state.config.passcode || '';
+    const modalEl = document.getElementById('settingsModal');
+    if (modalEl) modalEl.hidden = false;
   }
 
   function closeSettingsModal() {
