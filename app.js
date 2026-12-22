@@ -361,10 +361,21 @@
           <div class="section-head">
             <h3 class="section-title">💰 家計簿（カテゴリ別 税込小計）</h3>
             <span class="diff-pill ${hasDiff ? 'diff-bad' : 'diff-ok'}">
-              小計 ¥${enabledSum.toLocaleString()}${hasDiff ? ` (差額 ${diff > 0 ? '+' : ''}${diff})` : ' (一致)'}
+              ${hasDiff ? `差額 ${diff > 0 ? '+' : ''}${diff}円` : '一致'}
             </span>
           </div>
           <div class="kakeibo-entries-wrap"></div>
+          <div class="reconcile-box ${hasDiff ? 'bad' : 'ok'}">
+            <div class="reconcile-nums">
+              <span>カテゴリ税込合計: ¥${enabledSum.toLocaleString()}</span>
+              <span>レシート税込合計: ¥${Number(rcpt.receiptTotal || 0).toLocaleString()}</span>
+            </div>
+            <div class="reconcile-note">
+              ${hasDiff
+                ? `⚠️ 差額 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}円（外税換算や金額を確認・修正してください）`
+                : '✅ カテゴリ合計とレシート税込合計が一致しています'}
+            </div>
+          </div>
           <button type="button" class="add-row-btn" data-add="kakeibo">＋ カテゴリ行を追加</button>
         </div>
 
