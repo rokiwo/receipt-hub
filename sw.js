@@ -1,5 +1,5 @@
-const CACHE_NAME = 'receipt-hub-v3';
-const ASSETS = ['./', './index.html', './styles.css?v=3', './app.js?v=3', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'receipt-hub-v4';
+const ASSETS = ['./', './index.html', './styles.css?v=4', './app.js?v=4', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -16,11 +16,14 @@
   ];
 
   const FRIDGE_CATEGORIES = [
-    '肉・魚',
-    '卵・乳製品',
+    '肉',
+    '魚',
+    '卵',
+    '乳製品',
     '野菜',
     '加工品',
-    '主食・乾物',
+    '主食',
+    '乾物',
     '調味料'
   ];
 
@@ -682,9 +685,38 @@
     }
   }
 
+  let discardArmed = false;
+  let discardArmTimer = null;
+
   async function handleDiscardBatch() {
     if (!state.activeBatch) return;
-    if (!window.confirm('この確認待ちレシートを破棄しますか？（家計簿・在庫には反映されません）')) return;
+    const btn = document.getElementById('discardBatchBtn');
+    if (!discardArmed) {
+      discardArmed = true;
+      if (btn) {
+        btn.textContent = '⚠️ 本当に破棄？';
+        btn.style.background = '#DC2626';
+        btn.style.color = '#fff';
+      }
+      showToast('もう一度「本当に破棄？」を押すと削除されます');
+      clearTimeout(discardArmTimer);
+      discardArmTimer = setTimeout(() => {
+        discardArmed = false;
+        if (btn) {
+          btn.textContent = '🗑️ 破棄';
+          btn.style.background = '';
+          btn.style.color = '';
+        }
+      }, 4000);
+      return;
+    }
+    discardArmed = false;
+    clearTimeout(discardArmTimer);
+    if (btn) {
+      btn.textContent = '🗑️ 破棄';
+      btn.style.background = '';
+      btn.style.color = '';
+    }
     setLoading(true, '破棄しています...');
     try {
       await apiPost('deleteReceiptBatch', { batchId: state.activeBatch.batchId });
