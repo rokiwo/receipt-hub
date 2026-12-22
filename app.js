@@ -53,19 +53,27 @@
         const parsed = JSON.parse(raw);
         return {
           apiUrl: String(parsed.apiUrl || DEFAULT_API_URL).trim(),
-          passcode: String(parsed.passcode || '').trim()
+          passcode: String(parsed.passcode || '').trim(),
+          owner: String(parsed.owner || '').trim()
         };
       }
     } catch (ignore) {}
-    return { apiUrl: DEFAULT_API_URL, passcode: '' };
+    return { apiUrl: DEFAULT_API_URL, passcode: '', owner: '' };
   }
 
   function saveConfig(next) {
     state.config = {
       apiUrl: String(next.apiUrl || DEFAULT_API_URL).trim(),
-      passcode: String(next.passcode || '').trim()
+      passcode: String(next.passcode || '').trim(),
+      owner: String(next.owner || '').trim()
     };
     localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(state.config));
+  }
+
+  function ownerDisplayName(owner) {
+    if (owner === 'yuto') return 'ゆうと';
+    if (owner === 'saya') return 'さや';
+    return '未設定';
   }
 
   // --- Toast & Loading ---
@@ -122,7 +130,8 @@
     if (!state.config.apiUrl) throw new Error('GAS URLが未設定です');
     const qs = new URLSearchParams(Object.assign({
       action,
-      passcode: state.config.passcode
+      passcode: state.config.passcode,
+      owner: state.config.owner
     }, params));
     const sep = state.config.apiUrl.includes('?') ? '&' : '?';
     const res = await fetch(state.config.apiUrl + sep + qs.toString(), { method: 'GET' });
@@ -140,7 +149,8 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(Object.assign({
         action,
-        passcode: state.config.passcode
+        passcode: state.config.passcode,
+        owner: state.config.owner
       }, body))
     });
     const data = await res.json();
@@ -181,9 +191,9 @@
 
   // --- データ読込 ---
   async function loadBatches(silent = false) {
-    if (!state.config.passcode) {
+    if (!state.config.passcode || !state.config.owner) {
       openSettingsModal();
-      showToast('最初にレシピ帳と同じ「合言葉」を入力してください');
+      showToast('最初に利用者（ゆうと／さや）と合言葉を設定してください');
       return;
     }
     if (!silent) document.getElementById('syncStatusText').textContent = '同期中...';
@@ -196,8 +206,9 @@
           `${data.aiUsage.used} / ${data.aiUsage.limit}回（残り ${data.aiUsage.remaining}回）`;
       }
       document.getElementById('modelNameBadge').textContent = data.model || '-';
+      const who = ownerDisplayName(state.config.owner);
       document.getElementById('syncStatusText').textContent =
-        state.batches.length > 0 ? `確認待ち ${state.batches.length}件` : '最新の状態です';
+        state.batches.length > 0 ? `👤 ${who} / 確認待ち ${state.batches.length}件` : `👤 ${who} / 最新の状態です`;
       renderHome();
     } catch (err) {
       document.getElementById('syncStatusText').textContent = '接続エラー';
@@ -612,9 +623,9 @@
 
   async function handleAnalyze() {
     if (state.selectedFiles.length === 0) return;
-    if (!state.config.passcode) {
+    if (!state.config.passcode || !state.config.owner) {
       openSettingsModal();
-      showToast('先に合言葉を設定してください');
+      showToast('先に利用者（ゆうと／さや）と合言葉を設定してください');
       return;
     }
     const btn = document.getElementById('analyzeBtn');
@@ -712,6 +723,7 @@
 
   // --- 設定モーダル ---
   function openSettingsModal() {
+    document.getElementById('ownerSelect').value = state.config.owner || '';
     document.getElementById('apiUrlInput').value = state.config.apiUrl || DEFAULT_API_URL;
     document.getElementById('passcodeInput').value = state.config.passcode || '';
     document.getElementById('settingsModal').hidden = false;
@@ -767,7 +779,13 @@
     document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
     document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
     document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
+      const ownerVal = document.getElementById('ownerSelect').value;
+      if (!ownerVal) {
+        showToast('利用者（ゆうと／さや）を選択してください');
+        return;
+      }
       saveConfig({
+        owner: ownerVal,
         apiUrl: document.getElementById('apiUrlInput').value,
         passcode: document.getElementById('passcodeInput').value
       });
