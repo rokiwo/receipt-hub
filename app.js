@@ -257,14 +257,17 @@
         const stores = rcpts.map((r) => r.storeName || '不明').join('・') || 'レシート';
         const total = rcpts.reduce((sum, r) => sum + Number(r.receiptTotal || 0), 0);
         const hasWarn = rcpts.some((r) => r.needsReview || r.isDuplicate) || b.status === 'partial';
+        const st = b.stepState || {};
+        const kLabel = st.kakeibo?.status === 'done' ? '💰家計簿:済' : (st.kakeibo?.status === 'discarded' ? '💰家計簿:破棄' : '💰家計簿:未');
+        const fLabel = (st.fridge?.status === 'done' && st.tasks?.status === 'done') ? '🥬在庫:済' : (st.fridge?.status === 'discarded' ? '🥬在庫:破棄' : '🥬在庫:未');
         const item = document.createElement('div');
         item.className = 'batch-item';
         item.innerHTML = `
-          <div>
-            <div class="batch-item-title">${escapeHtml(stores)} (${rcpts.length}枚 / ¥${total.toLocaleString()})</div>
-            <div class="batch-item-sub">${b.status === 'partial' ? '⚠️ 一部未完了あり' : (hasWarn ? '⚠️ 要確認・重複あり' : '確認して確定')}</div>
+          <div style="min-width:0;">
+            <div class="batch-item-title" style="word-break:break-word;">${escapeHtml(stores)} (${rcpts.length}枚 / ¥${total.toLocaleString()})</div>
+            <div class="batch-item-sub">${kLabel} ／ ${fLabel}${hasWarn ? ' ・ ⚠️要確認' : ''}</div>
           </div>
-          <span class="pill">開く</span>
+          <span class="pill" style="flex-shrink:0;">開く</span>
         `;
         item.addEventListener('click', () => openReviewView(b));
         listEl.appendChild(item);
