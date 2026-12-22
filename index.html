@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563EB" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="レシート登録" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <title>レシートまとめ登録</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="backToHomeBtn" class="icon-btn" type="button" hidden aria-label="一覧へ戻る">←</button>
+      <div>
+        <h1 class="app-title">🧾 レシートまとめ登録</h1>
+        <div id="syncStatusText" class="app-sub">家計簿・冷蔵庫・ToDoを一括連携</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="refreshBtn" class="icon-btn" type="button" title="最新化" aria-label="最新化">🔄</button>
+      <button id="openSettingsBtn" class="icon-btn" type="button" title="接続設定" aria-label="接続設定">⚙️</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ホーム画面（アップロード＋確認待ち一覧） -->
+    <section id="homeView">
+      <div id="pendingAlertCard" class="card alert-card" hidden>
+        <div class="alert-card-head">
+          <div>
+            <div class="alert-badge">確認待ちあり</div>
+            <h2 id="pendingAlertTitle" class="card-title">未確認のレシートがあります</h2>
+            <p class="card-desc">内容を確認・修正してから3アプリへ反映してください</p>
+          </div>
+          <button id="openLatestPendingBtn" class="btn btn-primary btn-sm" type="button">確認する →</button>
+        </div>
+        <div id="pendingBatchList" class="batch-list"></div>
+      </div>
+
+      <div class="card upload-card">
+        <div class="upload-head">
+          <h2 class="card-title">📸 レシートをまとめて読み取る</h2>
+          <span class="pill">最大5枚・1回で解析</span>
+        </div>
+        <p class="card-desc">
+          撮影または写真から最大5枚まとめて選べます。解析結果はすぐ反映されず、確認画面に一時保存されます。
+        </p>
+
+        <input id="receiptFileInput" type="file" accept="image/*" multiple hidden />
+        <input id="receiptCameraInput" type="file" accept="image/*" capture="environment" hidden />
+
+        <div class="upload-actions">
+          <button id="pickPhotosBtn" class="btn btn-outline btn-lg" type="button">🖼️ 写真から選ぶ（複数OK）</button>
+          <button id="takePhotoBtn" class="btn btn-outline btn-lg" type="button">📷 カメラで撮る</button>
+        </div>
+
+        <div id="selectedPreviewWrap" class="preview-wrap" hidden>
+          <div class="preview-header">
+            <span id="selectedCountLabel" class="preview-count">0 / 5枚 選択中</span>
+            <button id="clearSelectedBtn" class="text-btn" type="button">すべてクリア</button>
+          </div>
+          <div id="previewGrid" class="preview-grid"></div>
+          <button id="analyzeBtn" class="btn btn-primary btn-block btn-lg" type="button">
+            🤖 AIでまとめて解析＆一時保存する
+          </button>
+        </div>
+      </div>
+
+      <div class="card info-card">
+        <div class="info-row">
+          <span>本日のAI利用枠</span>
+          <strong id="aiUsageBadge">確認中...</strong>
+        </div>
+        <div class="info-row">
+          <span>使用モデル</span>
+          <strong id="modelNameBadge">-</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 確認・修正画面（待機画面） -->
+    <section id="reviewView" hidden>
+      <div class="review-top-bar">
+        <div>
+          <div id="reviewBatchMeta" class="review-meta">確認待ちデータ</div>
+          <div class="review-hint">引き落とし先・金額・食材・ToDoを確認して確定してください</div>
+        </div>
+        <div class="review-top-actions">
+          <button id="saveDraftBtn" class="btn btn-outline btn-sm" type="button">💾 一時保存</button>
+          <button id="discardBatchBtn" class="btn btn-danger-ghost btn-sm" type="button">🗑️ 破棄</button>
+        </div>
+      </div>
+
+      <!-- 部分失敗・処理状態ステータス -->
+      <div id="stepStatusBanner" class="card step-status-card" hidden>
+        <div class="step-status-title">反映ステータス（失敗した項目だけ再実行できます）</div>
+        <div id="stepStatusList" class="step-status-list"></div>
+      </div>
+
+      <!-- レシートごとのカード（家計簿＋引き落とし先＋冷蔵庫在庫） -->
+      <div id="receiptCardsContainer" class="stack"></div>
+
+      <!-- Google ToDo（買い物リスト）一括完了候補 -->
+      <div class="card">
+        <div class="section-head">
+          <h3 class="section-title">🛒 完了にする買い物ToDo</h3>
+          <span id="todoCheckedCount" class="pill">0件選択</span>
+        </div>
+        <p class="card-desc">レシートから自動照合された項目にチェック済みです。不要なものは外せます。</p>
+        <div id="todoCandidatesList" class="todo-list"></div>
+        <details id="otherOpenTasksDetails" class="other-tasks-details">
+          <summary>その他の未完了買い物タスクも選ぶ</summary>
+          <div id="otherOpenTasksList" class="todo-list"></div>
+        </details>
+      </div>
+
+      <!-- 下部固定の確定バー -->
+      <div class="sticky-commit-bar">
+        <div class="commit-summary">
+          <div id="commitSummaryText">家計簿 0円 / 食材 0品 / ToDo 0件</div>
+        </div>
+        <button id="commitBatchBtn" class="btn btn-success btn-lg btn-block" type="button">
+          ✅ 確定して3アプリに反映する
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 接続設定モーダル -->
+  <div id="settingsModal" class="modal-backdrop" hidden>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>⚙️ 接続設定</h2>
+        <button id="closeSettingsBtn" class="icon-btn" type="button">✕</button>
+      </div>
+      <div class="form-group">
+        <label for="apiUrlInput">共通GAS WebアプリURL（レシピ帳と共通）</label>
+        <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="form-group">
+        <label for="passcodeInput">合言葉（パスコード・レシピ帳と共通）</label>
+        <input id="passcodeInput" type="password" placeholder="合言葉を入力" />
+      </div>
+      <p class="help-text">
+        ※AIモデル名はGAS側のスクリプトプロパティ <code>GEMINI_MODEL</code> / <code>RECEIPT_GEMINI_MODEL</code> で変更できます。
+      </p>
+      <button id="saveSettingsBtn" class="btn btn-primary btn-block btn-lg" type="button">保存して接続テスト</button>
+    </div>
+  </div>
+
+  <!-- ローディングオーバーレイ -->
+  <div id="loadingOverlay" class="loading-overlay" hidden>
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <div id="loadingText" class="loading-text">処理中...</div>
+    </div>
+  </div>
+
+  <!-- トースト -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
