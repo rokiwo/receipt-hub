@@ -409,8 +409,8 @@
         row.innerHTML = `
           <input type="checkbox" ${ent.enabled !== false ? 'checked' : ''} aria-label="登録ON/OFF" />
           <select class="inline-select">${catOpts}</select>
-          <input class="inline-input" type="number" inputmode="numeric" value="${Number(ent.amount || 0)}" />
           <button type="button" class="mini-del-btn" aria-label="削除">✕</button>
+          <input class="inline-input" type="number" inputmode="numeric" value="${Number(ent.amount || 0)}" placeholder="税込金額(円)" />
           ${ent.itemsSummary ? `<div class="entry-sub-note">内訳: ${escapeHtml(ent.itemsSummary)}</div>` : ''}
         `;
         row.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
@@ -458,9 +458,9 @@
           row.innerHTML = `
             <input type="checkbox" ${fi.enabled !== false ? 'checked' : ''} aria-label="在庫登録" />
             <input class="inline-input" type="text" value="${escapeHtml(fi.name || '')}" placeholder="食材名" />
-            <select class="inline-select">${fCatOpts}</select>
-            <input class="inline-input" type="text" value="${escapeHtml(fi.quantity || '1')}" placeholder="数量" />
             <button type="button" class="mini-del-btn" aria-label="削除">✕</button>
+            <select class="inline-select">${fCatOpts}</select>
+            <input class="inline-input qty-input" type="text" value="${escapeHtml(fi.quantity || '1')}" placeholder="数量（例: 1パック）" />
           `;
           row.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
             fi.enabled = e.target.checked;
